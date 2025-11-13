@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meu Mar Virtual 🌊</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+      color: white;
+      text-align: center;
+      background: linear-gradient(#0077b6, #0096c7, #00b4d8);
+      animation: fundoMar 6s infinite alternate;
+    }
+
+    @keyframes fundoMar {
+      0% { background-position: 0% 0%; }
+      100% { background-position: 100% 100%; }
+    }
+
+    h1 {
+      margin: 10px 0;
+    }
+
+    #mar {
+      position: relative;
+      width: 100vw;
+      height: 80vh;
+      overflow: hidden;
+      border-top: 3px solid #fff;
+    }
+
+    .objeto {
+      position: absolute;
+      font-size: 2rem;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.1s;
+    }
+
+    .objeto:hover {
+      transform: scale(1.2);
+    }
+
+    #placar, #tempo {
+      font-size: 1.5rem;
+      margin: 5px;
+    }
+
+    #inicio, #fimJogo {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 0, 0, 0.7);
+      padding: 30px;
+      border-radius: 20px;
+      width: 80%;
+      max-width: 500px;
+      font-size: 1.2rem;
+    }
+
+    button {
+      margin-top: 15px;
+      background: #00b4d8;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      font-size: 1rem;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: #0077b6;
+    }
+  </style>
+</head>
+<body>
+  <h1>🌊 Meu Mar Virtual 🌊</h1>
+  <div id="placar" style="display:none;">Pontuação: 0</div>
+  <div id="tempo" style="display:none;">Tempo: 60s</div>
+
+  <div id="mar"></div>
+
+  <!-- Tela inicial -->
+  <div id="inicio">
+    <h2>Bem-vindo(a) ao Meu Mar Virtual 🐠</h2>
+    <p>Ajude a limpar o oceano clicando nos lixos que aparecem na água!</p>
+    <ul style="text-align:left;">
+      <li>🗑️ Clique nos <strong>lixos</strong> para ganhar pontos e salvar o mar.</li>
+      <li>🐟 Evite clicar nos <strong>peixes</strong>: você perderá pontos.  
+        Isso representa a <strong>pesca ilegal e predatória</strong>.</li>
+      <li>⏱️ Você tem <strong>1 minuto</strong> para limpar o máximo possível!</li>
+    </ul>
+    <p>💡 Cada clique certo ajuda a conscientizar sobre a importância de manter nossos oceanos limpos e proteger a vida marinha.</p>
+    <button onclick="iniciarJogo()">Começar</button>
+  </div>
+
+  <!-- Tela final -->
+  <div id="fimJogo" style="display:none;"></div>
+
+  <audio id="somClique">
+    <source src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg" type="audio/ogg">
+  </audio>
+  <audio id="somBolha">
+    <source src="https://actions.google.com/sounds/v1/water/bubble_pop.ogg" type="audio/ogg">
+  </audio>
+
+  <script>
+    const mar = document.getElementById("mar");
+    const placar = document.getElementById("placar");
+    const tempo = document.getElementById("tempo");
+    const fimJogo = document.getElementById("fimJogo");
+    const inicio = document.getElementById("inicio");
+    const somClique = document.getElementById("somClique");
+    const somBolha = document.getElementById("somBolha");
+
+    let pontos = 0;
+    let tempoRestante = 60;
+    let jogoAtivo = false;
+    let gerador, timer;
+
+    const lixos = ["🗑️", "🛢️", "🩼", "⚓", "📦"];
+    const peixes = ["🐠", "🐟", "🐡"];
+
+    function iniciarJogo() {
+      inicio.style.display = "none";
+      placar.style.display = "block";
+      tempo.style.display = "block";
+      jogoAtivo = true;
+      pontos = 0;
+      tempoRestante = 60;
+      placar.textContent = "Pontuação: 0";
+      tempo.textContent = "Tempo: 60s";
+      mar.innerHTML = "";
+
+      timer = setInterval(() => {
+        tempoRestante--;
+        tempo.textContent = "Tempo: " + tempoRestante + "s";
+
+        if (tempoRestante <= 0) {
+          encerrarJogo();
+        }
+      }, 1000);
+
+      gerador = setInterval(gerarObjeto, 1000);
+    }
+
+    function gerarObjeto() {
+      if (!jogoAtivo) return;
+      for (let i = 0; i < 2; i++) {
+        const elemento = document.createElement("div");
+        elemento.classList.add("objeto");
+        const tipo = Math.random() < 0.8 ? "lixo" : "peixe";
+        elemento.textContent = tipo === "lixo"
+          ? lixos[Math.floor(Math.random() * lixos.length)]
+          : peixes[Math.floor(Math.random() * peixes.length)];
+        elemento.style.left = Math.random() * (window.innerWidth - 50) + "px";
+        elemento.style.top = Math.random() * (window.innerHeight * 0.8 - 50) + "px";
+
+        elemento.addEventListener("click", () => {
+          if (!jogoAtivo) return;
+          somClique.play();
+          if (tipo === "lixo") {
+            pontos++;
+          } else {
+            pontos -= 2;
+          }
+          placar.textContent = "Pontuação: " + pontos;
+          elemento.remove();
+        });
+
+        mar.appendChild(elemento);
+        somBolha.play();
+
+        setTimeout(() => elemento.remove(), 3000);
+      }
+    }
+
+    function encerrarJogo() {
+      jogoAtivo = false;
+      clearInterval(timer);
+      clearInterval(gerador);
+      fimJogo.style.display = "block";
+      fimJogo.innerHTML = `
+        <h2>⏱️ Tempo Esgotado!</h2>
+        <p>Sua pontuação final foi: <strong>${pontos}</strong></p>
+        <p>Você ajudou a conscientizar sobre a importância de cuidar dos oceanos 🌎🐠</p>
+        <button onclick="location.reload()">Jogar Novamente</button>
+      `;
+    }
+  </script>
+</body>
+</html>
